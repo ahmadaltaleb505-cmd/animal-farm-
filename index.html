@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>عالم البرية | محاكاة الحياة الطبيعية</title>
+    <!-- خطوط عربية أنيقة من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS للتصميم العصري -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --font-main: 'Cairo', sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: var(--font-main);
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f1712;
+            color: #f4f7f5;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* تأثيرات زجاجية مستوحاة من Planet Zoo */
+        .glass-panel {
+            background: rgba(18, 28, 22, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(163, 198, 140, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .nature-btn {
+            background: linear-gradient(135deg, #4a7c36 0%, #2e5320 100%);
+            border: 1px solid #82b865;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 12px rgba(46, 83, 32, 0.4);
+        }
+        .nature-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #5a9442 0%, #3a6829 100%);
+            box-shadow: 0 6px 18px rgba(130, 184, 101, 0.4);
+        }
+        .nature-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .nature-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .animal-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .animal-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(163, 198, 140, 0.5);
+        }
+        .animal-card.selected {
+            border-color: #eab308;
+            background: rgba(45, 68, 48, 0.92);
+            box-shadow: 0 0 25px rgba(234, 179, 8, 0.3);
+        }
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a7c36;
+            border-radius: 3px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        .pulse-indicator {
+            animation: pulse-ring 1.5s infinite ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة القائمة الرئيسية واختيار الحيوان -->
+    <div id="main-menu" class="fixed inset-0 z-50 flex flex-col justify-between p-4 md:p-8 overflow-y-auto bg-gradient-to-b from-[#0b1610]/95 via-[#13261b]/90 to-[#09120d]/95">
+        <!-- ترويسة اللعبة -->
+        <header class="text-center max-w-4xl mx-auto pt-2">
+            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs md:text-sm font-bold mb-2">
+                <span>🌿 محاكاة عالم مفتوح للحياة البرية</span>
+            </div>
+            <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-300 via-lime-200 to-emerald-400 drop-shadow-sm">
+                عالم البرية: دورة الحياة
+            </h1>
+            <p class="text-stone-300 text-sm md:text-base mt-2 max-w-2xl mx-auto">
+                اختر كائنك المفضل، استكشف أربع بيئات متصلة، اصطد للبقاء، كوّن عائلتك، واحمِ منطقتك من المفترسين.
+            </p>
+        </header>
+
+        <!-- بطاقات اختيار الحيوانات -->
+        <main class="max-w-6xl w-full mx-auto my-4">
+            <div id="animal-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                <!-- يتم توليد البطاقات برمجياً -->
+            </div>
+
+            <!-- لوحة تفاصيل الحيوان المختار -->
+            <div id="selected-details" class="glass-panel rounded-2xl p-4 md:p-6 mt-4 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                <div class="lg:col-span-2 space-y-2">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="detail-icon" class="text-4xl">🦁</span>
+                        <div>
+                            <h2 id="detail-name" class="text-2xl font-bold text-amber-300">الأسد الأفريقي</h2>
+                            <span id="detail-biome" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-900/80 text-emerald-300 border border-emerald-500/30">الموطن: السافانا الذهبية</span>
+                        </div>
+                    </div>
+                    <p id="detail-desc" class="text-stone-200 text-sm md:text-base leading-relaxed">
+                        ملك السافانا بلا منازع. يتمتع بقوة هجومية هائلة وزئير يرعب الأعداء ويستدعي أفراد قطيعه للمساعدة.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-xs md:text-sm">
+                        <div class="bg-black/30 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-amber-400 font-bold block">⚡ القدرة الخاصة (Space):</span>
+                            <span id="detail-ability" class="text-stone-300">الزئير الملكي: يصعق الفرائس ويرعب المنافسين</span>
+                        </div>
+                        <div class="bg-black/30 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-lime-400 font-bold block">🍖 النظام الغذائي:</span>
+                            <span id="detail-diet" class="text-stone-300">آكل لحوم (الغزلان، الحمر الوحشية)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الإحصائيات وزر البدء -->
+                <div class="flex flex-col justify-between gap-4 bg-black/25 p-4 rounded-xl border border-white/10">
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <div class="flex justify-between mb-1"><span>القوة والهجوم</span><span id="stat-power">90%</span></div>
+                            <div class="w-full bg-stone-800 rounded-full h-2"><div id="bar-power" class="bg-red-500 h-2 rounded-full" style="width: 90%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1"><span>السرعة والمناورة</span><span id="stat-speed">75%</span></div>
+                            <div class="w-full bg-stone-800 rounded-full h-2"><div id="bar-speed" class="bg-amber-400 h-2 rounded-full" style="width: 75%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1"><span>الحواس والاستكشاف</span><span id="stat-sense">70%</span></div>
+                            <div class="w-full bg-stone-800 rounded-full h-2"><div id="bar-sense" class="bg-sky-400 h-2 rounded-full" style="width: 70%"></div></div>
+                        </div>
+                    </div>
+                    <button id="start-game-btn" class="nature-btn w-full py-3.5 px-6 rounded-xl font-black text-lg text-white cursor-pointer flex items-center justify-center gap-2">
+                        <span>ابدأ رحلة البقاء</span>
+                        <span>🌿</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- تذييل تعليمات التحكم -->
+        <footer class="text-center text-xs text-stone-400 pb-2">
+            التحكم: <span class="text-amber-300 font-bold">WASD / الأسهم</span> للحركة • <span class="text-amber-300 font-bold">Space</span> للقدرة الخاصة • <span class="text-amber-300 font-bold">E</span> للأكل/الشرب/التزاوج • <span class="text-amber-300 font-bold">F</span> لنداء العائلة • <span class="text-amber-300 font-bold">T</span> لتحديد المنطقة
+        </footer>
+    </div>
+
+    <!-- واجهة اللعب الرئيسية (HUD) -->
+    <div id="game-hud" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-3 md:p-5">
+        
+        <!-- الشريط العلوي: العدادات + الخريطة المصغرة -->
+        <div class="flex justify-between items-start gap-2">
+            <!-- عدادات البقاء والمستوى -->
+            <div class="glass-panel rounded-2xl p-3 pointer-events-auto w-64 sm:w-80 space-y-2">
+                <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="hud-animal-icon" class="text-2xl">🦁</span>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="hud-animal-name" class="font-bold text-sm text-amber-300">الأسد</span>
+                                <span id="hud-level" class="text-[11px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-bold">مستوى 1</span>
+                            </div>
+                            <div id="hud-biome-name" class="text-[11px] text-emerald-300">السافانا الذهبية</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-sound" title="تبديل الصوت" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm">🔊</button>
+                        <button id="btn-skills" title="شجرة المهارات" class="relative p-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold flex items-center gap-1">
+                            <span>⭐ المهارات</span>
+                            <span id="skill-points-badge" class="hidden bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">1</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الأشرطة الحيوية -->
+                <div class="space-y-1.5 text-[11px] font-semibold">
+                    <!-- الصحة -->
+                    <div>
+                        <div class="flex justify-between text-rose-300"><span>❤️ الصحة</span><span id="val-health">100%</span></div>
+                        <div class="w-full bg-black/50 h-2 rounded-full overflow-hidden"><div id="bar-health" class="bg-gradient-to-l from-rose-500 to-red-600 h-full transition-all duration-150" style="width:100%"></div></div>
+                    </div>
+                    <!-- الجوع -->
+                    <div>
+                        <div class="flex justify-between text-amber-300"><span>🍖 الشبع</span><span id="val-hunger">100%</span></div>
+                        <div class="w-full bg-black/50 h-2 rounded-full overflow-hidden"><div id="bar-hunger" class="bg-gradient-to-l from-amber-400 to-orange-500 h-full transition-all duration-150" style="width:100%"></div></div>
+                    </div>
+                    <!-- العطش -->
+                    <div>
+                        <div class="flex justify-between text-sky-300"><span>💧 الارتواء</span><span id="val-thirst">100%</span></div>
+                        <div class="w-full bg-black/50 h-2 rounded-full overflow-hidden"><div id="bar-thirst" class="bg-gradient-to-l from-sky-400 to-blue-600 h-full transition-all duration-150" style="width:100%"></div></div>
+                    </div>
+                    <!-- الطاقة -->
+                    <div>
+                        <div class="flex justify-between text-lime-300"><span>⚡ الطاقة</span><span id="val-stamina">100%</span></div>
+                        <div class="w-full bg-black/50 h-2 rounded-full overflow-hidden"><div id="bar-stamina" class="bg-gradient-to-l from-lime-400 to-emerald-600 h-full transition-all duration-150" style="width:100%"></div></div>
+                    </div>
+                    <!-- الخبرة XP -->
+                    <div class="pt-0.5">
+                        <div class="w-full bg-black/60 h-1.5 rounded-full overflow-hidden"><div id="bar-xp" class="bg-purple-400 h-full transition-all duration-200" style="width:0%"></div></div>
+                    </div>
+                </div>
+
+                <!-- مؤشرات العائلة والمنطقة -->
+                <div class="flex justify-between items-center pt-1 border-t border-white/10 text-[11px] text-stone-300">
+                    <span id="hud-family-count">🐾 العائلة: 0 / 4</span>
+                    <span id="hud-territory-status">🚩 المنطقة: غير محددة</span>
+                </div>
+            </div>
+
+            <!-- معلومات الوقت والطقس + الخريطة المصغرة -->
+            <div class="flex flex-col items-end gap-2">
+                <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs pointer-events-auto">
+                    <span id="hud-time">☀️ نهار (12:00)</span>
+                    <span id="hud-weather">🌤️ صحو</span>
+                    <button id="btn-menu-return" class="text-stone-400 hover:text-white underline text-[11px]">القائمة</button>
+                </div>
+                <!-- الخريطة المصغرة -->
+                <div class="glass-panel p-1.5 rounded-2xl pointer-events-auto relative">
+                    <canvas id="minimap-canvas" width="140" height="140" class="rounded-xl w-28 h-28 sm:w-36 sm:h-36"></canvas>
+                    <span class="absolute bottom-2.5 right-3 text-[9px] bg-black/60 px-1.5 rounded text-stone-300">خريطة العالم</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- منطقة الإشعارات والتفاعل السياقي في المنتصف السفلي -->
+        <div class="flex flex-col items-center gap-2 mb-2">
+            <!-- رسالة إشعار عائمة -->
+            <div id="toast-message" class="opacity-0 transition-opacity duration-300 glass-panel px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-300 border-amber-400/40">
+                مرحباً بك في البرية!
+            </div>
+
+            <!-- زر التفاعل السياقي الذكي (يظهر عند الاقتراب من طعام، ماء، شريك، إلخ) -->
+            <button id="context-action-btn" class="hidden pointer-events-auto nature-btn px-5 py-2.5 rounded-full font-bold text-sm text-white shadow-lg flex items-center gap-2 animate-bounce">
+                <span id="context-icon">🍖</span>
+                <span id="context-text">تناول الطعام (E)</span>
+            </button>
+
+            <!-- أزرار التحكم السريعة (تعمل بالماوس واللمس ولوحة المفاتيح) -->
+            <div class="flex items-center justify-between w-full max-w-4xl px-2 pt-1">
+                <!-- عصا التحكم الافتراضية للهواتف والأجهزة اللوحية -->
+                <div id="joystick-zone" class="pointer-events-auto w-28 h-28 rounded-full glass-panel relative flex items-center justify-center md:opacity-60 hover:opacity-100 transition-opacity">
+                    <div id="joystick-knob" class="w-11 h-11 rounded-full bg-amber-400/80 border-2 border-white shadow-md pointer-events-none transform translate-x-0 translate-y-0"></div>
+                    <span class="absolute -top-5 text-[10px] text-stone-400">تحريك</span>
+                </div>
+
+                <!-- أزرار القدرات والأوامر -->
+                <div class="pointer-events-auto flex flex-wrap justify-end gap-2 sm:gap-3">
+                    <button id="btn-territory" class="glass-panel hover:bg-white/10 active:scale-95 p-3 sm:px-4 sm:py-3 rounded-2xl flex flex-col items-center gap-1 border border-emerald-400/30">
+                        <span class="text-xl">🚩</span>
+                        <span class="text-[10px] sm:text-xs font-bold">منطقة (T)</span>
+                    </button>
+                    <button id="btn-call-family" class="glass-panel hover:bg-white/10 active:scale-95 p-3 sm:px-4 sm:py-3 rounded-2xl flex flex-col items-center gap-1 border border-sky-400/30">
+                        <span class="text-xl">🐾</span>
+                        <span class="text-[10px] sm:text-xs font-bold">نداء (F)</span>
+                    </button>
+                    <button id="btn-interact" class="glass-panel hover:bg-white/10 active:scale-95 p-3 sm:px-4 sm:py-3 rounded-2xl flex flex-col items-center gap-1 border border-lime-400/30">
+                        <span class="text-xl">🖐️</span>
+                        <span class="text-[10px] sm:text-xs font-bold">تفاعل (E)</span>
+                    </button>
+                    <button id="btn-special" class="relative nature-btn active:scale-95 p-3 sm:px-5 sm:py-3 rounded-2xl flex flex-col items-center gap-1 border-2 border-amber-300">
+                        <span id="hud-ability-icon" class="text-xl">⚡</span>
+                        <span id="hud-ability-name" class="text-[10px] sm:text-xs font-black text-amber-200">القدرة (Space)</span>
+                        <div id="ability-cooldown-overlay" class="hidden absolute inset-0 bg-black/70 rounded-2xl flex items-center justify-center font-bold text-sm text-white">5s</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة شجرة المهارات والتطور -->
+    <div id="skills-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-5 border border-amber-400/40">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3">
+                <div>
+                    <h3 class="text-2xl font-black text-amber-300">⭐ شجرة التطور والمهارات</h3>
+                    <p class="text-xs text-stone-300">استخدم نقاط الخبرة لتعزيز قدرات بقائك وصيدك في البرية</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500/20 border border-amber-400 text-amber-300 px-3 py-1 rounded-full text-sm font-bold">
+                        نقاط متاحة: <span id="modal-skill-points">0</span>
+                    </span>
+                    <button id="close-skills-btn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center font-bold">✕</button>
+                </div>
+            </div>
+
+            <div id="skills-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- يتم تعبئة المهارات برمجياً -->
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة نهاية اللعبة (عند نفاد الصحة) -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-8 text-center space-y-4 border border-red-500/40">
+            <div class="text-5xl">🍂</div>
+            <h2 class="text-3xl font-black text-rose-400">انتهت رحلة البقاء</h2>
+            <p id="gameover-reason" class="text-stone-300 text-sm">لقد أنهكتك قسوة الطبيعة...</p>
+            <div class="bg-black/40 rounded-2xl p-4 text-xs space-y-1.5 text-stone-200">
+                <div class="flex justify-between"><span>المستوى الذي بلغته:</span><span id="go-level" class="font-bold text-amber-300">1</span></div>
+                <div class="flex justify-between"><span>أفراد العائلة:</span><span id="go-family" class="font-bold text-emerald-300">0</span></div>
+                <div class="flex justify-between"><span>أيام البقاء:</span><span id="go-days" class="font-bold text-sky-300">1</span></div>
+            </div>
+            <button id="restart-btn" class="nature-btn w-full py-3 rounded-xl font-bold text-white text-base">
+                العودة واختيار حيوان جديد
+            </button>
+        </div>
+    </div>
+
+    <!-- لوحة الرسم الرئيسية للعبة -->
+    <canvas id="game-canvas"></canvas>
+
+    <script>
+    /**
+     * ============================================================================
+     * محرك الصوت المولد برمجياً (Web Audio API) - بدون أي ملفات خارجية
+     * ============================================================================
+     */
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.enabled = true;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggle() {
+            this.enabled = !this.enabled;
+            return this.enabled;
+        }
+
+        playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        playRoar() {
+            // زئير عميق للأسد أو نداء قوي للفيل
+            this.playTone(130, 'sawtooth', 0.9, 0.25, 45);
+            setTimeout(() => this.playTone(95, 'triangle', 0.7, 0.2, 40), 100);
+        }
+
+        playHowl() {
+            // عواء الذئب
+            this.playTone(320, 'sine', 1.1, 0.2, 540);
+            setTimeout(() => this.playTone(540, 'sine', 0.8, 0.18, 280), 400);
+        }
+
+        playScreech() {
+            // صرخة النسر
+            this.playTone(1400, 'sawtooth', 0.45, 0.15, 750);
+        }
+
+        playSonar() {
+            // سونار الدلفين
+            this.playTone(1800, 'sine', 0.12, 0.18, 2600);
+            setTimeout(() => this.playTone(2200, 'sine', 0.18, 0.15, 1600), 140);
+        }
+
+        playEat() {
+            this.playTone(240, 'triangle', 0.12, 0.15, 140);
+            setTimeout(() => this.playTone(280, 'triangle', 0.12, 0.15, 160), 120);
+        }
+
+        playDrink() {
+            this.playTone(420, 'sine', 0.18, 0.15, 620);
+        }
+
+        playLevelUp() {
+            const notes = [440, 554, 659, 880];
+            notes.forEach((n, i) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.18), i * 90);
+            });
+        }
+
+        playAttack() {
+            this.playTone(180, 'sawtooth', 0.18, 0.2, 60);
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * ============================================================================
+     * قاعدة بيانات الحيوانات والبيئات والمهارات
+     * ============================================================================
+     */
+    const ANIMALS_DATA = {
+        lion: {
+            id: 'lion',
+            name: 'الأسد الأفريقي',
+            shortName: 'الأسد',
+            icon: '🦁',
+            biomeName: 'السافانا الذهبية',
+            startBiome: 'savanna',
+            diet: 'carnivore',
+            dietText: 'آكل لحوم (الغزلان، الحمر الوحشية، الأرانب)',
+            abilityName: 'الزئير الملكي',
+            abilityDesc: 'يرعب الفرائس ويشل حركتها مؤقتاً ويستدعي العائلة للهجوم',
+            desc: 'ملك السافانا المفترس. يمتاز بهجوم ساحق وزئير يهز أرجاء السهول ويجبر المنافسين على التراجع.',
+            color: '#d97706',
+            secondaryColor: '#78350f',
+            radius: 24,
+            baseSpeed: 235,
+            baseDamage: 42,
+            baseMaxHp: 140,
+            senseRange: 380,
+            stats: { power: 92, speed: 78, sense: 70 },
+            canSwim: false,
+            canFly: false,
+            aquaticOnly: false
+        },
+        eagle: {
+            id: 'eagle',
+            name: 'النسر الذهبي',
+            shortName: 'النسر',
+            icon: '🦅',
+            biomeName: 'القمم الجبلية والسماء',
+            startBiome: 'mountains',
+            diet: 'carnivore',
+            dietText: 'آكل لحوم (الأرانب الجبلية، الأسماك السطحية)',
+            abilityName: 'التحليق والانقضاض',
+            abilityDesc: 'يرتفع عالياً بسرعة فائقة ورؤية شاملة ثم ينقض كالصاعقة على فريسته',
+            desc: 'سيد السماء والقمم الشاهقة. يتخطى التضاريس بسهولة ويرصد الفرائس من مسافات بعيدة جداً.',
+            color: '#92400e',
+            secondaryColor: '#fef3c7',
+            radius: 19,
+            baseSpeed: 295,
+            baseDamage: 34,
+            baseMaxHp: 100,
+            senseRange: 620,
+            stats: { power: 72, speed: 98, sense: 95 },
+            canSwim: false,
+            canFly: true,
+            aquaticOnly: false
+        },
+        wolf: {
+            id: 'wolf',
+            name: 'الذئب الرمادي',
+            shortName: 'الذئب',
+            icon: '🐺',
+            biomeName: 'الغابات الشمالية الكثيفة',
+            startBiome: 'forest',
+            diet: 'carnivore',
+            dietText: 'آكل لحوم (الغزلان، الأرانب)',
+            abilityName: 'حاسة الشم والصيد الجماعي',
+            abilityDesc: 'يكشف مسارات الفرائس والأعداء خلف الأشجار ويضاعف سرعة القطيع',
+            desc: 'صياد الغابات الذكي. يعتمد على العمل الجماعي وحاسة الشم الحادة لتتبع الطرائد وإسقاطها.',
+            color: '#64748b',
+            secondaryColor: '#cbd5e1',
+            radius: 21,
+            baseSpeed: 260,
+            baseDamage: 32,
+            baseMaxHp: 115,
+            senseRange: 540,
+            stats: { power: 78, speed: 88, sense: 92 },
+            canSwim: true,
+            canFly: false,
+            aquaticOnly: false
+        },
+        elephant: {
+            id: 'elephant',
+            name: 'الفيل الأفريقي العملاق',
+            shortName: 'الفيل',
+            icon: '🐘',
+            biomeName: 'السافانا وأطراف الغابة',
+            startBiome: 'savanna',
+            diet: 'herbivore',
+            dietText: 'آكل أعشاب (الأشجار المثمرة، الشجيرات، الأعشاب)',
+            abilityName: 'الاندفاع الساحق',
+            abilityDesc: 'يندفع بقوة هائلة تبعد المفترسين وتحطم العوائق وتهز الأرض',
+            desc: 'أضخم كائنات اليابسة. يتمتع بصحة فولاذية وقدرة على سحق الأعداء وحماية قطيعه بصلابة.',
+            color: '#71717a',
+            secondaryColor: '#e4e4e7',
+            radius: 34,
+            baseSpeed: 185,
+            baseDamage: 55,
+            baseMaxHp: 240,
+            senseRange: 400,
+            stats: { power: 98, speed: 55, sense: 75 },
+            canSwim: true,
+            canFly: false,
+            aquaticOnly: false
+        },
+        dolphin: {
+            id: 'dolphin',
+            name: 'الدلفين قاروري الأنف',
+            shortName: 'الدلفين',
+            icon: '🐬',
+            biomeName: 'المحيط والشعاب المرجانية',
+            startBiome: 'ocean',
+            diet: 'carnivore',
+            dietText: 'آكل أسماك (أسراب الأسماك، الحبار)',
+            abilityName: 'السونار والقفز البهلواني',
+            abilityDesc: 'يرسل موجات صوتية تكشف كل الأسماك والمخاطر في الأعماق مع اندفاع مائي خاطف',
+            desc: 'جوهرة المحيط الذكية. يسبح برشاقة مذهلة ويستخدم تحديد الموقع بالصدى للسيطرة على البحار.',
+            color: '#0284c7',
+            secondaryColor: '#bae6fd',
+            radius: 21,
+            baseSpeed: 285,
+            baseDamage: 30,
+            baseMaxHp: 120,
+            senseRange: 580,
+            stats: { power: 70, speed: 95, sense: 96 },
+            canSwim: true,
+            canFly: false,
+            aquaticOnly: true
+        }
+    };
+
+    const SKILLS_CONFIG = [
+        { id: 'speed', name: 'الرشاقة والسرعة', icon: '💨', desc: 'يزيد سرعة الحركة والاندفاع بنسبة 12% لكل مستوى', maxLevel: 5 },
+        { id: 'power', name: 'ضراوة الهجوم', icon: '⚔️', desc: 'يزيد ضرر الهجوم والدفاع عن المنطقة بنسبة 15%', maxLevel: 5 },
+        { id: 'metabolism', name: 'كفاءة البقاء', icon: '🌿', desc: 'يقلل استهلاك الطعام والماء والطاقة بنسبة 12%', maxLevel: 5 },
+        { id: 'senses', name: 'حدة الحواس', icon: '👁️', desc: 'يوسع نطاق الرؤية والرادار على الخريطة المصغرة', maxLevel: 5 }
+    ];
+
+    /**
+     * ============================================================================
+     * إعدادات العالم المفتوح (4000 × 4000 بكسل)
+     * تقسيم العالم إلى 4 مناطق بيئية مترابطة بسلاسة:
+     * - الشمال الغربي (x < 2000, y < 2000): الغابة الكثيفة (Forest)
+     * - الشمال الشرقي (x >= 2000, y < 2000): الجبال الصخرية (Mountains)
+     * - الجنوب الغربي (x < 2000, y >= 2000): السافانا الذهبية (Savanna)
+     * - الجنوب الشرقي (x >= 2000, y >= 2000): المحيط والساحل (Ocean)
+     * ============================================================================
+     */
+    const WORLD_SIZE = 4000;
+    const HALF_WORLD = 2000;
+
+    function getBiomeAt(x, y) {
+        // شريط ساحلي متعرج للمحيط في الجنوب الشرقي
+        const wave = Math.sin(x * 0.004) * 140 + Math.cos(y * 0.004) * 140;
+        if (x + wave > 2050 && y + wave > 2050) {
+            return 'ocean';
+        }
+        if (x < HALF_WORLD && y < HALF_WORLD) return 'forest';
+        if (x >= HALF_WORLD && y < HALF_WORLD) return 'mountains';
+        return 'savanna';
+    }
+
+    const BIOME_NAMES_AR = {
+        forest: 'الغابة الشمالية الكثيفة',
+        mountains: 'الجبال الصخرية الشاهقة',
+        savanna: 'السافانا الذهبية',
+        ocean: 'المحيط والشعاب المرجانية'
+    };
+
+    /**
+     * ============================================================================
+     * حالة اللعبة الرئيسية (Game State)
+     * ============================================================================
+     */
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = miniCanvas.getContext('2d');
+
+    let selectedAnimalKey = 'lion';
+    let gameRunning = false;
+    let lastTime = 0;
+
+    const state = {
+        player: null,
+        entities: [],     // فرائس، مفترسون منافسون، شركاء
+        resources: [],    // أشجار فاكهة، شجيرات، برك ماء، شعاب مرجانية
+        decorations: [],  // صخور، أعشاب، تفاصيل أرضية
+        particles: [],    // مؤثرات بصرية (غبار، موجات سونار، زئير، قلوب)
+        territory: null,  // { x, y, radius }
+        timeOfDay: 0.35,  // 0 إلى 1 (0.25 شروق، 0.5 ظهر، 0.75 غروب، 0 منتصف الليل)
+        dayCount: 1,
+        weather: 'clear', // clear, rain, wind
+        weatherTimer: 0,
+        camera: { x: 0, y: 0, zoom: 1, shake: 0 },
+        keys: {},
+        joystick: { active: false, dx: 0, dy: 0 },
+        contextTarget: null
+    };
+
+    /**
+     * ============================================================================
+     * تهيئة القائمة الرئيسية وبطاقات الحيوانات
+     * ============================================================================
+     */
+    function initMenu() {
+        const grid = document.getElementById('animal-grid');
+        grid.innerHTML = '';
+
+        Object.values(ANIMALS_DATA).forEach(animal => {
+            const card = document.createElement('div');
+            card.className = `animal-card glass-panel rounded-2xl p-4 cursor-pointer flex flex-col items-center text-center ${animal.id === selectedAnimalKey ? 'selected' : ''}`;
+            card.dataset.id = animal.id;
+            card.innerHTML = `
+                <div class="text-4xl md:text-5xl mb-2 drop-shadow">${animal.icon}</div>
+                <h3 class="font-bold text-base md:text-lg text-white">${animal.shortName}</h3>
+                <span class="text-[11px] text-emerald-300 mt-0.5">${animal.biomeName.split(' ')[0]}</span>
+                <span class="mt-2 text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-200">${animal.abilityName}</span>
+            `;
+            card.addEventListener('click', () => selectAnimal(animal.id));
+            grid.appendChild(card);
+        });
+
+        selectAnimal(selectedAnimalKey);
+    }
+
+    function selectAnimal(id) {
+        selectedAnimalKey = id;
+        const a = ANIMALS_DATA[id];
+
+        document.querySelectorAll('.animal-card').forEach(c => {
+            c.classList.toggle('selected', c.dataset.id === id);
+        });
+
+        document.getElementById('detail-icon').textContent = a.icon;
+        document.getElementById('detail-name').textContent = a.name;
+        document.getElementById('detail-biome').textContent = `الموطن: ${a.biomeName}`;
+        document.getElementById('detail-desc').textContent = a.desc;
+        document.getElementById('detail-ability').textContent = `${a.abilityName}: ${a.abilityDesc}`;
+        document.getElementById('detail-diet').textContent = a.dietText;
+
+        document.getElementById('stat-power').textContent = `${a.stats.power}%`;
+        document.getElementById('bar-power').style.width = `${a.stats.power}%`;
+        document.getElementById('stat-speed').textContent = `${a.stats.speed}%`;
+        document.getElementById('bar-speed').style.width = `${a.stats.speed}%`;
+        document.getElementById('stat-sense').textContent = `${a.stats.sense}%`;
+        document.getElementById('bar-sense').style.width = `${a.stats.sense}%`;
+    }
+
+    /**
+     * ============================================================================
+     * بدء اللعبة وتوليد العالم المفتوح
+     * ============================================================================
+     */
+    function startGame() {
+        sound.init();
+        const cfg = ANIMALS_DATA[selectedAnimalKey];
+
+        // تحديد نقطة البداية المناسبة لبيئة الحيوان
+        let startX = 1000, startY = 3000; // السافانا افتراضياً
+        if (cfg.startBiome === 'forest') { startX = 950; startY = 950; }
+        else if (cfg.startBiome === 'mountains') { startX = 3000; startY = 950; }
+        else if (cfg.startBiome === 'ocean') { startX = 3100; startY = 3100; }
+
+        state.player = {
+            ...cfg,
+            x: startX,
+            y: startY,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            hp: cfg.baseMaxHp,
+            maxHp: cfg.baseMaxHp,
+            hunger: 85,
+            thirst: 85,
+            stamina: 100,
+            xp: 0,
+            nextXp: 100,
+            level: 1,
+            skillPoints: 0,
+            skills: { speed: 0, power: 0, metabolism: 0, senses: 0 },
+            abilityCooldown: 0,
+            abilityActiveTimer: 0,
+            attackCooldown: 0,
+            family: [], // أفراد العائلة (شريك + صغار)
+            hasMate: false,
+            animPhase: 0
+        };
+
+        state.entities = [];
+        state.resources = [];
+        state.decorations = [];
+        state.particles = [];
+        state.territory = null;
+        state.timeOfDay = 0.35;
+        state.dayCount = 1;
+
+        generateWorld();
+
+        // تحديث واجهة المستخدم
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('game-hud').classList.remove('hidden');
+
+        document.getElementById('hud-animal-icon').textContent = cfg.icon;
+        document.getElementById('hud-animal-name').textContent = cfg.shortName;
+        document.getElementById('hud-ability-name').textContent = `${cfg.abilityName.split(' ')[0]} (Space)`;
+
+        showToast(`بدأت مغامرتك كـ ${cfg.name} في ${cfg.biomeName}!`);
+
+        gameRunning = true;
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function generateWorld() {
+        // 1. توليد مصادر المياه (بحيرات في اليابسة)
+        const waterSpots = [
+            { x: 850, y: 2800, r: 140 },
+            { x: 1550, y: 3300, r: 120 },
+            { x: 750, y: 1250, r: 130 },
+            { x: 1450, y: 700, r: 110 },
+            { x: 2700, y: 1200, r: 105 },
+            { x: 3350, y: 750, r: 95 }
+        ];
+        waterSpots.forEach(w => {
+            state.resources.push({ type: 'water', x: w.x, y: w.y, radius: w.r });
+        });
+
+        // 2. توليد النباتات والأشجار المثمرة والشعاب المرجانية
+        for (let i = 0; i < 160; i++) {
+            const x = 150 + Math.random() * (WORLD_SIZE - 300);
+            const y = 150 + Math.random() * (WORLD_SIZE - 300);
+            const biome = getBiomeAt(x, y);
+
+            if (biome === 'ocean') {
+                state.decorations.push({
+                    type: 'coral',
+                    x, y,
+                    radius: 18 + Math.random() * 22,
+                    color: ['#f43f5e', '#a855f7', '#fb923c', '#2dd4bf'][Math.floor(Math.random() * 4)]
+                });
+            } else if (biome === 'forest') {
+                state.resources.push({
+                    type: 'tree',
+                    x, y,
+                    radius: 32 + Math.random() * 16,
+                    food: 100,
+                    biome
+                });
+            } else if (biome === 'savanna') {
+                state.resources.push({
+                    type: Math.random() > 0.35 ? 'bush' : 'tree',
+                    x, y,
+                    radius: 24 + Math.random() * 14,
+                    food: 100,
+                    biome
+                });
+            } else if (biome === 'mountains') {
+                state.decorations.push({
+                    type: 'rock',
+                    x, y,
+                    radius: 25 + Math.random() * 30
+                });
+            }
+        }
+
+        // 3. توليد الكائنات الحية (فرائس، مفترسون، وشركاء محتملون)
+        for (let i = 0; i < 75; i++) {
+            spawnWildCreature(i < 6); // أول 6 كائنات تتضمن شركاء من نفس نوع اللاعب
+        }
+    }
+
+    function spawnWildCreature(forceMate = false) {
+        let x, y, biome;
+        const p = state.player;
+
+        if (forceMate && p) {
+            // وضع شريك محتمل على مسافة متوسطة من اللاعب
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 450 + Math.random() * 700;
+            x = Math.max(200, Math.min(WORLD_SIZE - 200, p.x + Math.cos(angle) * dist));
+            y = Math.max(200, Math.min(WORLD_SIZE - 200, p.y + Math.sin(angle) * dist));
+            biome = getBiomeAt(x, y);
+            if (p.aquaticOnly && biome !== 'ocean') {
+                x = 3200 + (Math.random() - 0.5) * 800;
+                y = 3200 + (Math.random() - 0.5) * 800;
+            } else if (!p.aquaticOnly && biome === 'ocean') {
+                x = 1200; y = 2600;
+            }
+            state.entities.push({
+                species: p.id,
+                name: `شريك (${p.shortName})`,
+                icon: p.icon,
+                role: 'mate',
+                x, y,
+                vx: 0, vy: 0,
+                angle: Math.random() * Math.PI * 2,
+                radius: p.radius,
+                hp: p.baseMaxHp,
+                maxHp: p.baseMaxHp,
+                speed: p.baseSpeed * 0.75,
+                damage: p.baseDamage * 0.8,
+                color: p.color,
+                stunTimer: 0,
+                aiTimer: 0
+            });
+            return;
+        }
+
+        x = 150 + Math.random() * (WORLD_SIZE - 300);
+        y = 150 + Math.random() * (WORLD_SIZE - 300);
+        biome = getBiomeAt(x, y);
+
+        let template;
+        if (biome === 'ocean') {
+            const isShark = Math.random() < 0.22;
+            template = isShark
+                ? { species: 'shark', name: 'قرش المفترس', icon: '🦈', role: 'predator', radius: 26, hp: 130, speed: 215, damage: 28, color: '#475569' }
+                : { species: 'fish', name: 'سرب أسماك', icon: '🐟', role: 'prey', radius: 14, hp: 25, speed: 155, damage: 0, color: '#38bdf8' };
+        } else if (biome === 'savanna') {
+            const r = Math.random();
+            if (r < 0.45) template = { species: 'gazelle', name: 'غزال السافانا', icon: '🦌', role: 'prey', radius: 17, hp: 45, speed: 210, damage: 0, color: '#eab308' };
+            else if (r < 0.78) template = { species: 'zebra', name: 'حمار وحشي', icon: '🦓', role: 'prey', radius: 21, hp: 65, speed: 195, damage: 8, color: '#e5e7eb' };
+            else template = { species: 'hyena', name: 'ضبع مفترس', icon: '🐕', role: 'predator', radius: 20, hp: 95, speed: 205, damage: 22, color: '#78350f' };
+        } else if (biome === 'forest') {
+            const r = Math.random();
+            if (r < 0.6) template = { species: 'rabbit', name: 'أرنب بري', icon: '🐇', role: 'prey', radius: 13, hp: 25, speed: 185, damage: 0, color: '#d6d3d1' };
+            else if (r < 0.85) template = { species: 'deer', name: 'أيل الغابة', icon: '🦌', role: 'prey', radius: 20, hp: 55, speed: 200, damage: 5, color: '#b45309' };
+            else template = { species: 'bear', name: 'دب بني', icon: '🐻', role: 'predator', radius: 28, hp: 165, speed: 180, damage: 34, color: '#451a03' };
+        } else {
+            // جبال
+            const r = Math.random();
+            if (r < 0.65) template = { species: 'ibex', name: 'وعل جبلي', icon: '🐐', role: 'prey', radius: 18, hp: 50, speed: 185, damage: 10, color: '#a8a29e' };
+            else template = { species: 'cougar', name: 'أسد الجبال', icon: '🐆', role: 'predator', radius: 22, hp: 110, speed: 220, damage: 26, color: '#d97706' };
+        }
+
+        state.entities.push({
+            ...template,
+            x, y,
+            vx: 0, vy: 0,
+            angle: Math.random() * Math.PI * 2,
+            maxHp: template.hp,
+            stunTimer: 0,
+            aiTimer: Math.random() * 2
+        });
+    }
+
+    /**
+     * ============================================================================
+     * آليات اللعب: القدرات، التفاعل، العائلة، المنطقة، والمهارات
+     * ============================================================================
+     */
+    function triggerSpecialAbility() {
+        const p = state.player;
+        if (!p || p.abilityCooldown > 0 || p.stamina < 20) {
+            if (p && p.stamina < 20) showToast('طاقتك منخفضة جداً لاستخدام القدرة!');
+            return;
+        }
+
+        p.stamina = Math.max(0, p.stamina - 20);
+        p.abilityCooldown = 6.0;
+        p.abilityActiveTimer = 3.5;
+
+        // تأثير موجي مرئي
+        spawnRingParticle(p.x, p.y, p.color, 320);
+
+        if (p.id === 'lion') {
+            sound.playRoar();
+            state.camera.shake = 10;
+            showToast('🦁 زئير ملكي! تم إرعاب الفرائس والمنافسين القريبين!');
+            state.entities.forEach(e => {
+                if (dist(p, e) < 340 && e.role !== 'mate') {
+                    e.stunTimer = 3.5;
+                    if (e.role === 'predator') {
+                        // إبعاد المفترسين
+                        const ang = Math.atan2(e.y - p.y, e.x - p.x);
+                        e.vx = Math.cos(ang) * 350;
+                        e.vy = Math.sin(ang) * 350;
+                    }
+                }
+            });
+        } else if (p.id === 'eagle') {
+            sound.playScreech();
+            showToast('🦅 تحليق مرتفع! سرعة فائقة ورؤية شاملة!');
+        } else if (p.id === 'wolf') {
+            sound.playHowl();
+            showToast('🐺 عواء القطيع! حاسة الشم تكشف الطرائد وتسرّع العائلة!');
+        } else if (p.id === 'elephant') {
+            sound.playRoar();
+            state.camera.shake = 14;
+            showToast('🐘 اندفاع ساحق! إبعاد كل الأعداء في طريقك!');
+            state.entities.forEach(e => {
+                if (dist(p, e) < 280 && e.role === 'predator') {
+                    const ang = Math.atan2(e.y - p.y, e.x - p.x);
+                    e.hp -= getPlayerDamage() * 0.8;
+                    e.vx = Math.cos(ang) * 500;
+                    e.vy = Math.sin(ang) * 500;
+                    e.stunTimer = 2.5;
+                }
+            });
+        } else if (p.id === 'dolphin') {
+            sound.playSonar();
+            showToast('🐬 نبضة سونار! تم تحديد مواقع الأسماك والمفترسين!');
+        }
+    }
+
+    function triggerInteract() {
+        const p = state.player;
+        if (!p) return;
+
+        // 1. إذا كان هناك هدف سياقي قريب (شريك، فريسة قريبة للانقضاض، نبات، ماء)
+        const target = state.contextTarget;
+        if (target) {
+            if (target.kind === 'mate') {
+                // تكوين عائلة أو إنجاب صغير
+                if (!p.hasMate) {
+                    p.hasMate = true;
+                    p.family.push({
+                        name: `شريك ${p.shortName}`,
+                        icon: p.icon,
+                        x: p.x - 30,
+                        y: p.y - 30,
+                        radius: p.radius * 0.92,
+                        isBaby: false,
+                        attackCooldown: 0
+                    });
+                    // إزالة الكيان البري وتحويله لعضو عائلة دائم
+                    state.entities = state.entities.filter(e => e !== target.ref);
+                    sound.playLevelUp();
+                    gainXp(60);
+                    spawnHeartParticles(p.x, p.y);
+                    showToast(`❤️ وجدت شريك حياتك! يمكنك الآن إنجاب الصغار وتوسيع عائلتك!`);
+                } else if (p.family.length < 4) {
+                    if (p.hunger > 50 && p.thirst > 50) {
+                        p.hunger -= 20;
+                        p.family.push({
+                            name: `صغير ${p.shortName}`,
+                            icon: p.icon,
+                            x: p.x + 25,
+                            y: p.y + 25,
+                            radius: p.radius * 0.62,
+                            isBaby: true,
+                            attackCooldown: 0
+                        });
+                        sound.playLevelUp();
+                        gainXp(80);
+                        spawnHeartParticles(p.x, p.y);
+                        showToast(`🐾 رُزقت بصغير جديد! أفراد العائلة يساعدونك في الصيد والدفاع!`);
+                    } else {
+                        showToast('تحتاج إلى شبع وارتواء فوق 50% لإنجاب صغير جديد!');
+                    }
+                }
+                return;
+            }
+
+            if (target.kind === 'water') {
+                p.thirst = Math.min(100, p.thirst + 45);
+                p.stamina = Math.min(100, p.stamina + 20);
+                sound.playDrink();
+                spawnRingParticle(p.x, p.y, '#38bdf8', 90);
+                showToast('💧 شربت ماءً عذباً واستعدت نشاطك!');
+                return;
+            }
+
+            if (target.kind === 'plant' && p.diet === 'herbivore') {
+                const res = target.ref;
+                if (res.food > 0) {
+                    res.food = Math.max(0, res.food - 50);
+                    p.hunger = Math.min(100, p.hunger + 38);
+                    p.hp = Math.min(p.maxHp, p.hp + 12);
+                    sound.playEat();
+                    gainXp(15);
+                    showToast('🌿 تناولت أوراقاً وثماراً مغذية! (+15 XP)');
+                }
+                return;
+            }
+        }
+
+        // 2. هجوم / صيد قريب (لآكلي اللحوم أو للدفاع عن النفس)
+        performAttack();
+    }
+
+    function performAttack() {
+        const p = state.player;
+        if (!p || p.attackCooldown > 0) return;
+
+        p.attackCooldown = 0.45;
+        sound.playAttack();
+
+        // اندفاعة هجومية بسيطة للأمام
+        p.vx += Math.cos(p.angle) * 260;
+        p.vy += Math.sin(p.angle) * 260;
+
+        const dmg = getPlayerDamage();
+        let hitAny = false;
+
+        for (let i = state.entities.length - 1; i >= 0; i--) {
+            const e = state.entities[i];
+            if (e.role === 'mate') continue;
+            if (dist(p, e) <= p.radius + e.radius + 38) {
+                e.hp -= dmg;
+                hitAny = true;
+                spawnBurstParticles(e.x, e.y, '#ef4444', 8);
+
+                // دفع الهدف للخلف
+                const ang = Math.atan2(e.y - p.y, e.x - p.x);
+                e.vx += Math.cos(ang) * 220;
+                e.vy += Math.sin(ang) * 220;
+
+                if (e.hp <= 0) {
+                    // تم اصطياد الفريسة أو هزيمة المفترس
+                    state.entities.splice(i, 1);
+                    if (p.diet === 'carnivore') {
+                        p.hunger = Math.min(100, p.hunger + 45);
+                        p.hp = Math.min(p.maxHp, p.hp + 18);
+                        sound.playEat();
+                        showToast(`🍖 اصطدت ${e.name} وتناولت وجبة مشبعة! (+35 XP)`);
+                    } else {
+                        showToast(`🛡️ أبعدت خطر ${e.name} بنجاح! (+35 XP)`);
+                    }
+                    gainXp(35);
+                    // تعويض التوازن البيئي بكائن جديد
+                    setTimeout(() => spawnWildCreature(false), 4000);
+                }
+            }
+        }
+
+        if (!hitAny && p.diet === 'carnivore') {
+            // محاولة انقضاض فارغة
+        }
+    }
+
+    function claimTerritory() {
+        const p = state.player;
+        if (!p) return;
+        state.territory = {
+            x: p.x,
+            y: p.y,
+            radius: 420,
+            biome: getBiomeAt(p.x, p.y)
+        };
+        sound.playLevelUp();
+        spawnRingParticle(p.x, p.y, '#22c55e', 420);
+        gainXp(25);
+        showToast('🚩 تم تحديد منطقة نفوذك! ستحصل على مكافآت صحة وخبرة داخلها.');
+    }
+
+    function callFamily() {
+        const p = state.player;
+        if (!p) return;
+        if (p.family.length === 0) {
+            showToast('ليس لديك عائلة بعد! ابحث عن شريك من نوعك واضغط (E) لتكوين عائلة.');
+            return;
+        }
+        sound.playTone(520, 'sine', 0.3, 0.2, 680);
+        p.family.forEach((member, idx) => {
+            const ang = (idx / p.family.length) * Math.PI * 2;
+            member.x = p.x + Math.cos(ang) * 55;
+            member.y = p.y + Math.sin(ang) * 55;
+        });
+        showToast('🐾 تم استدعاء جميع أفراد العائلة إلى جانبك!');
+    }
+
+    function getPlayerDamage() {
+        const p = state.player;
+        return p.baseDamage * (1 + p.skills.power * 0.15);
+    }
+
+    function getPlayerSpeed() {
+        const p = state.player;
+        let mult = 1 + p.skills.speed * 0.12;
+        if (p.abilityActiveTimer > 0 && (p.id === 'eagle' || p.id === 'dolphin' || p.id === 'wolf')) {
+            mult *= 1.45;
+        }
+        return p.baseSpeed * mult;
+    }
+
+    function gainXp(amount) {
+        const p = state.player;
+        p.xp += amount;
+        while (p.xp >= p.nextXp) {
+            p.xp -= p.nextXp;
+            p.level++;
+            p.nextXp = Math.round(p.nextXp * 1.35);
+            p.skillPoints++;
+            p.maxHp += 15;
+            p.hp = p.maxHp;
+            sound.playLevelUp();
+            showToast(`🎉 ارتقيت إلى المستوى ${p.level}! لديك نقطة مهارة جديدة!`);
+        }
+    }
+
+    /**
+     * ============================================================================
+     * حلقة التحديث الرئيسية (Update Loop)
+     * ============================================================================
+     */
+    function update(dt) {
+        const p = state.player;
+        if (!p) return;
+
+        // 1. تحديث الوقت والطقس
+        state.timeOfDay += dt * 0.008; // دورة يوم كامل كل ~125 ثانية
+        if (state.timeOfDay >= 1) {
+            state.timeOfDay -= 1;
+            state.dayCount++;
+            showToast(`🌅 أشرق اليوم ${state.dayCount} في البرية!`);
+        }
+
+        state.weatherTimer -= dt;
+        if (state.weatherTimer <= 0) {
+            state.weatherTimer = 25 + Math.random() * 25;
+            const weathers = ['clear', 'clear', 'rain', 'wind'];
+            state.weather = weathers[Math.floor(Math.random() * weathers.length)];
+        }
+
+        // 2. مؤقتات اللاعب
+        if (p.abilityCooldown > 0) p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
+        if (p.abilityActiveTimer > 0) p.abilityActiveTimer = Math.max(0, p.abilityActiveTimer - dt);
+        if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+        if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 30);
+
+        // 3. حركة اللاعب (لوحة المفاتيح أو عصا اللمس)
+        let moveX = 0, moveY = 0;
+        if (state.keys['KeyW'] || state.keys['ArrowUp']) moveY -= 1;
+        if (state.keys['KeyS'] || state.keys['ArrowDown']) moveY += 1;
+        if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveX -= 1;
+        if (state.keys['KeyD'] || state.keys['ArrowRight']) moveX += 1;
+
+        if (state.joystick.active) {
+            moveX = state.joystick.dx;
+            moveY = state.joystick.dy;
+        }
+
+        const mag = Math.hypot(moveX, moveY);
+        const speed = getPlayerSpeed();
+        if (mag > 0.05) {
+            const nx = moveX / Math.max(1, mag);
+            const ny = moveY / Math.max(1, mag);
+            p.vx += (nx * speed - p.vx) * Math.min(1, dt * 10);
+            p.vy += (ny * speed - p.vy) * Math.min(1, dt * 10);
+            p.angle = Math.atan2(ny, nx);
+            p.animPhase += dt * 10;
+        } else {
+            p.vx *= Math.pow(0.05, dt);
+            p.vy *= Math.pow(0.05, dt);
+        }
+
+        // حساب الموقع الجديد والتحقق من قيود البيئة (المحيط مقابل اليابسة)
+        let nextX = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + p.vx * dt));
+        let nextY = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + p.vy * dt));
+        const nextBiome = getBiomeAt(nextX, nextY);
+
+        if (p.aquaticOnly && nextBiome !== 'ocean') {
+            // الدلفين لا يخرج إلى اليابسة
+            nextX = p.x;
+            nextY = p.y;
+        } else if (!p.canSwim && !p.canFly && nextBiome === 'ocean') {
+            // الأسد لا يسبح في أعماق المحيط
+            nextX = p.x;
+            nextY = p.y;
+        }
+
+        p.x = nextX;
+        p.y = nextY;
+
+        // 4. نظام البقاء (الجوع، العطش، الطاقة، الصحة)
+        const metaFactor = Math.max(0.4, 1 - p.skills.metabolism * 0.12);
+        p.hunger = Math.max(0, p.hunger - dt * 1.15 * metaFactor);
+        // الدلفين يرتوي من المحيط تلقائياً
+        if (p.aquaticOnly) {
+            p.thirst = Math.min(100, p.thirst + dt * 5);
+        } else {
+            p.thirst = Math.max(0, p.thirst - dt * 1.45 * metaFactor);
+        }
+
+        if (mag > 0.1) {
+            p.stamina = Math.min(100, p.stamina + dt * 4);
+        } else {
+            p.stamina = Math.min(100, p.stamina + dt * 12);
+        }
+
+        // تأثير منطقة النفوذ (Territory Bonus)
+        let inTerritory = false;
+        if (state.territory && dist(p, state.territory) <= state.territory.radius) {
+            inTerritory = true;
+            p.hp = Math.min(p.maxHp, p.hp + dt * 2.5);
+            p.xp += dt * 1.2;
+        }
+
+        // الضرر الناتج عن الجوع أو العطش الشديد
+        if (p.hunger <= 0 || p.thirst <= 0) {
+            p.hp -= dt * 5.5;
+            if (p.hp <= 0) {
+                endGame(p.hunger <= 0 ? 'لقد نفدت طاقتك بسبب الجوع الشديد في البرية.' : 'لقد هلكت بسبب العطش الشديد.');
+                return;
+            }
+        } else if (p.hunger > 65 && p.thirst > 65 && p.hp < p.maxHp) {
+            p.hp = Math.min(p.maxHp, p.hp + dt * 2);
+        }
+
+        // تجديد النباتات ببطء
+        state.resources.forEach(r => {
+            if (r.type !== 'water' && r.food < 100) {
+                r.food = Math.min(100, r.food + dt * 2.5);
+            }
+        });
+
+        // 5. تحديث أفراد العائلة (يتبعون اللاعب ويساعدون في القتال)
+        p.family.forEach((member, idx) => {
+            const targetAngle = p.angle + Math.PI + (idx - (p.family.length - 1) / 2) * 0.7;
+            const followDist = 52 + idx * 14;
+            const tx = p.x + Math.cos(targetAngle) * followDist;
+            const ty = p.y + Math.sin(targetAngle) * followDist;
+
+            member.x += (tx - member.x) * Math.min(1, dt * 4.5);
+            member.y += (ty - member.y) * Math.min(1, dt * 4.5);
+
+            if (member.attackCooldown > 0) member.attackCooldown -= dt;
+
+            // مساعدة العائلة في مهاجمة الأعداء القريبين
+            if (!member.isBaby && member.attackCooldown <= 0) {
+                const nearbyEnemy = state.entities.find(e => e.role === 'predator' && dist(member, e) < 120);
+                if (nearbyEnemy) {
+                    nearbyEnemy.hp -= getPlayerDamage() * 0.4;
+                    member.attackCooldown = 1.2;
+                    spawnBurstParticles(nearbyEnemy.x, nearbyEnemy.y, '#fbbf24', 4);
+                }
+            }
+        });
+
+        // 6. تحديث ذكاء الكائنات البرية (AI)
+        updateWildEntities(dt);
+
+        // 7. فحص التفاعلات السياقية القريبة (Context Action)
+        updateContextTarget();
+
+        // 8. تحديث الجزيئات والكاميرا
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            const pt = state.particles[i];
+            pt.life -= dt;
+            if (pt.type === 'ring') {
+                pt.radius += (pt.maxRadius - pt.radius) * Math.min(1, dt * 5);
+            } else {
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+            }
+            if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // تحديث الكاميرا بسلاسة
+        const targetZoom = (p.id === 'eagle' && p.abilityActiveTimer > 0) ? 0.78 : 1.0;
+        state.camera.zoom += (targetZoom - state.camera.zoom) * Math.min(1, dt * 4);
+        state.camera.x = p.x;
+        state.camera.y = p.y;
+
+        // 9. تحديث واجهة HUD والخريطة المصغرة
+        updateHUD(inTerritory);
+    }
+
+    function updateWildEntities(dt) {
+        const p = state.player;
+        for (let i = state.entities.length - 1; i >= 0; i--) {
+            const e = state.entities[i];
+            if (e.stunTimer > 0) {
+                e.stunTimer -= dt;
+                e.vx *= 0.9;
+                e.vy *= 0.9;
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+                continue;
+            }
+
+            const dToPlayer = dist(e, p);
+            e.aiTimer -= dt;
+
+            if (e.role === 'prey') {
+                // الهروب إذا اقترب مفترس أو لاعب آكل لحوم
+                if (dToPlayer < 240 && p.diet === 'carnivore' && !(p.id === 'eagle' && p.abilityActiveTimer > 0)) {
+                    const fleeAngle = Math.atan2(e.y - p.y, e.x - p.x);
+                    e.angle = fleeAngle;
+                    e.vx = Math.cos(fleeAngle) * e.speed * 1.25;
+                    e.vy = Math.sin(fleeAngle) * e.speed * 1.25;
+                } else if (e.aiTimer <= 0) {
+                    e.aiTimer = 2 + Math.random() * 3;
+                    e.angle += (Math.random() - 0.5) * 2.5;
+                    e.vx = Math.cos(e.angle) * e.speed * 0.45;
+                    e.vy = Math.sin(e.angle) * e.speed * 0.45;
+                }
+            } else if (e.role === 'predator') {
+                // المفترس يهاجم اللاعب إذا اقترب (إلا إذا كان اللاعب فيلاً ضخماً أو محلقاً)
+                const shouldChase = dToPlayer < 320 && !(p.id === 'eagle' && p.abilityActiveTimer > 0);
+                if (shouldChase) {
+                    const chaseAngle = Math.atan2(p.y - e.y, p.x - e.x);
+                    e.angle = chaseAngle;
+                    e.vx = Math.cos(chaseAngle) * e.speed;
+                    e.vy = Math.sin(chaseAngle) * e.speed;
+
+                    // مهاجمة اللاعب عند التلامس
+                    if (dToPlayer <= p.radius + e.radius + 10 && e.aiTimer <= 0) {
+                        e.aiTimer = 1.1;
+                        p.hp -= e.damage;
+                        state.camera.shake = 7;
+                        sound.playAttack();
+                        spawnBurstParticles(p.x, p.y, '#ef4444', 6);
+                        if (p.hp <= 0) {
+                            endGame(`لقد سقطت في معركة شرسة ضد ${e.name}!`);
+                            return;
+                        }
+                    }
+                } else if (e.aiTimer <= 0) {
+                    e.aiTimer = 2.5 + Math.random() * 3;
+                    e.angle += (Math.random() - 0.5) * 2;
+                    e.vx = Math.cos(e.angle) * e.speed * 0.4;
+                    e.vy = Math.sin(e.angle) * e.speed * 0.4;
+                }
+            } else if (e.role === 'mate') {
+                // تجول هادئ للشريك المحتمل
+                if (e.aiTimer <= 0) {
+                    e.aiTimer = 3 + Math.random() * 2;
+                    e.angle += (Math.random() - 0.5) * 2;
+                    e.vx = Math.cos(e.angle) * e.speed * 0.35;
+                    e.vy = Math.sin(e.angle) * e.speed * 0.35;
+                }
+            }
+
+            // تطبيق الحركة والحفاظ على البيئة المناسبة للكائن
+            const nx = Math.max(80, Math.min(WORLD_SIZE - 80, e.x + e.vx * dt));
+            const ny = Math.max(80, Math.min(WORLD_SIZE - 80, e.y + e.vy * dt));
+            const b = getBiomeAt(nx, ny);
+            const isSeaCreature = (e.species === 'fish' || e.species === 'shark' || (e.role === 'mate' && p.aquaticOnly));
+
+            if ((isSeaCreature && b === 'ocean') || (!isSeaCreature && b !== 'ocean')) {
+                e.x = nx;
+                e.y = ny;
+            } else {
+                e.angle += Math.PI * 0.8;
+                e.vx *= -0.5;
+                e.vy *= -0.5;
+            }
+        }
+    }
+
+    function updateContextTarget() {
+        const p = state.player;
+        const btn = document.getElementById('context-action-btn');
+        state.contextTarget = null;
+
+        // 1. البحث عن شريك قريب
+        for (const e of state.entities) {
+            if (e.role === 'mate' && dist(p, e) < p.radius + e.radius + 55) {
+                state.contextTarget = { kind: 'mate', ref: e };
+                document.getElementById('context-icon').textContent = '❤️';
+                document.getElementById('context-text').textContent = 'تكوين عائلة / تزاوج (E)';
+                btn.classList.remove('hidden');
+                return;
+            }
+        }
+
+        // إذا كان لدى اللاعب شريك بالفعل، يظهر خيار إنجاب صغير عند الضغط على E بالقرب من شريك العائلة
+        if (p.hasMate && p.family.length < 4 && p.hunger > 55 && p.thirst > 55) {
+            const mateMember = p.family[0];
+            if (mateMember && dist(p, mateMember) < 75) {
+                state.contextTarget = { kind: 'mate', ref: mateMember };
+                document.getElementById('context-icon').textContent = '🐾';
+                document.getElementById('context-text').textContent = 'إنجاب صغير جديد (E)';
+                btn.classList.remove('hidden');
+                return;
+            }
+        }
+
+        // 2. البحث عن مصدر ماء (لغير الدلفين)
+        if (!p.aquaticOnly) {
+            for (const r of state.resources) {
+                if (r.type === 'water' && dist(p, r) < r.radius + p.radius + 25) {
+                    state.contextTarget = { kind: 'water', ref: r };
+                    document.getElementById('context-icon').textContent = '💧';
+                    document.getElementById('context-text').textContent = 'اشرب الماء (E)';
+                    btn.classList.remove('hidden');
+                    return;
+                }
+            }
+        }
+
+        // 3. البحث عن نباتات لآكلي الأعشاب (الفيل)
+        if (p.diet === 'herbivore') {
+            for (const r of state.resources) {
+                if ((r.type === 'tree' || r.type === 'bush') && r.food > 20 && dist(p, r) < r.radius + p.radius + 35) {
+                    state.contextTarget = { kind: 'plant', ref: r };
+                    document.getElementById('context-icon').textContent = '🌿';
+                    document.getElementById('context-text').textContent = 'تناول الأعشاب والثمار (E)';
+                    btn.classList.remove('hidden');
+                    return;
+                }
+            }
+        }
+
+        // 4. البحث عن فريسة قريبة للانقضاض
+        for (const e of state.entities) {
+            if (e.role !== 'mate' && dist(p, e) < p.radius + e.radius + 55) {
+                state.contextTarget = { kind: 'prey', ref: e };
+                document.getElementById('context-icon').textContent = '⚔️';
+                document.getElementById('context-text').textContent = `انقضّ على ${e.name} (E)`;
+                btn.classList.remove('hidden');
+                return;
+            }
+        }
+
+        btn.classList.add('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * الرسم والعرض البصري الغني على Canvas
+     * ============================================================================
+     */
+    function render() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const p = state.player;
+        if (!p) return;
+
+        ctx.save();
+        ctx.clearRect(0, 0, w, h);
+
+        // تحريك الكاميرا مع اهتزاز خفيف عند الزئير أو القتال
+        const shakeX = (Math.random() - 0.5) * state.camera.shake;
+        const shakeY = (Math.random() - 0.5) * state.camera.shake;
+
+        ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+        ctx.translate(-state.camera.x, -state.camera.y);
+
+        // 1. رسم أرضية البيئات الأربع
+        drawWorldTerrain(w, h);
+
+        // 2. رسم دائرة منطقة النفوذ (Territory)
+        if (state.territory) {
+            const t = state.territory;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.setLineDash([14, 10]);
+            ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 3. رسم البحيرات والمصادر المائية
+        state.resources.forEach(r => {
+            if (!isVisible(r.x, r.y, r.radius + 100, w, h)) return;
+            if (r.type === 'water') {
+                ctx.save();
+                // شاطئ رملي حول البحيرة
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, r.radius + 14, 0, Math.PI * 2);
+                ctx.fillStyle = '#d6c297';
+                ctx.fill();
+
+                // ماء صافٍ متموج
+                const grad = ctx.createRadialGradient(r.x - 20, r.y - 20, 10, r.x, r.y, r.radius);
+                grad.addColorStop(0, '#38bdf8');
+                grad.addColorStop(1, '#0369a1');
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.restore();
+            }
+        });
+
+        // 4. رسم الديكورات (صخور، شعاب مرجانية)
+        state.decorations.forEach(d => {
+            if (!isVisible(d.x, d.y, d.radius + 50, w, h)) return;
+            ctx.save();
+            if (d.type === 'rock') {
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#57534e';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(d.x - d.radius * 0.25, d.y - d.radius * 0.25, d.radius * 0.65, 0, Math.PI * 2);
+                ctx.fillStyle = '#78716c';
+                ctx.fill();
+            } else if (d.type === 'coral') {
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+                ctx.fillStyle = d.color;
+                ctx.globalAlpha = 0.75;
+                ctx.fill();
+            }
+            ctx.restore();
+        });
+
+        // 5. رسم الكائنات البرية (فرائس، مفترسون، شركاء)
+        state.entities.forEach(e => {
+            if (!isVisible(e.x, e.y, 100, w, h)) return;
+            drawCreature(e, false);
+        });
+
+        // 6. رسم أفراد عائلة اللاعب
+        p.family.forEach(member => {
+            drawCreature({
+                ...member,
+                color: p.color,
+                hp: 100,
+                maxHp: 100,
+                role: 'family'
+            }, false);
+        });
+
+        // 7. رسم اللاعب (مع ظل التحليق للنسر)
+        if (p.id === 'eagle' && p.abilityActiveTimer > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x + 35, p.y + 45, p.radius * 0.9, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fill();
+            ctx.restore();
+        }
+        drawCreature(p, true);
+
+        // 8. رسم الأشجار والشجيرات العالية فوق الكائنات لإعطاء عمق بصري
+        state.resources.forEach(r => {
+            if (!isVisible(r.x, r.y, r.radius + 80, w, h)) return;
+            if (r.type === 'tree' || r.type === 'bush') {
+                ctx.save();
+                // ظل الشجرة
+                ctx.beginPath();
+                ctx.arc(r.x + 10, r.y + 12, r.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.22)';
+                ctx.fill();
+
+                // أوراق الشجرة
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                ctx.fillStyle = r.biome === 'forest' ? '#15803d' : '#4d7c0f';
+                ctx.fill();
+
+                // ثمار إذا كانت الشجرة ممتلئة بالغذاء
+                if (r.food > 40) {
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.arc(r.x - 8, r.y - 6, 4, 0, Math.PI * 2);
+                    ctx.arc(r.x + 10, r.y + 4, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        });
+
+        // 9. رسم الجزيئات والموجات الصوتية
+        state.particles.forEach(pt => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            if (pt.type === 'ring') {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = pt.color;
+                ctx.stroke();
+            } else if (pt.type === 'heart') {
+                ctx.font = '20px Cairo';
+                ctx.fillText('❤️', pt.x, pt.y);
+            } else {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fillStyle = pt.color;
+                ctx.fill();
+            }
+            ctx.restore();
+        });
+
+        ctx.restore();
+
+        // 10. تأثيرات الإضاءة (الليل والنهار) والطقس على كامل الشاشة
+        drawAtmosphereOverlay(w, h);
+
+        // 11. رسم الخريطة المصغرة
+        renderMinimap();
+    }
+
+    function drawWorldTerrain(w, h) {
+        // رسم المناطق الأربع بلون غني
+        // الغابة (شمال غرب)
+        ctx.fillStyle = '#1e3f20';
+        ctx.fillRect(0, 0, HALF_WORLD, HALF_WORLD);
+
+        // الجبال (شمال شرق)
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(HALF_WORLD, 0, HALF_WORLD, HALF_WORLD);
+
+        // السافانا (جنوب غرب)
+        ctx.fillStyle = '#85682a';
+        ctx.fillRect(0, HALF_WORLD, HALF_WORLD, HALF_WORLD);
+
+        // المحيط (جنوب شرق)
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(HALF_WORLD, HALF_WORLD, HALF_WORLD, HALF_WORLD);
+
+        // شاطئ رملي انتقالي حول المحيط
+        ctx.fillStyle = '#d4b475';
+        ctx.fillRect(HALF_WORLD - 45, HALF_WORLD - 45, HALF_WORLD + 45, 70);
+        ctx.fillRect(HALF_WORLD - 45, HALF_WORLD - 45, 70, HALF_WORLD + 45);
+
+        // شبكة إحداثيات طبيعية خفيفة لإظهار الحركة بوضوح
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 2;
+        const step = 200;
+        const startX = Math.floor((state.camera.x - w) / step) * step;
+        const endX = state.camera.x + w;
+        const startY = Math.floor((state.camera.y - h) / step) * step;
+        const endY = state.camera.y + h;
+
+        ctx.beginPath();
+        for (let x = Math.max(0, startX); x <= Math.min(WORLD_SIZE, endX); x += step) {
+            ctx.moveTo(x, Math.max(0, startY));
+            ctx.lineTo(x, Math.min(WORLD_SIZE, endY));
+        }
+        for (let y = Math.max(0, startY); y <= Math.min(WORLD_SIZE, endY); y += step) {
+            ctx.moveTo(Math.max(0, startX), y);
+            ctx.lineTo(Math.min(WORLD_SIZE, endX), y);
+        }
+        ctx.stroke();
+
+        // حدود العالم
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+    }
+
+    function drawCreature(c, isPlayer) {
+        ctx.save();
+        const scale = (isPlayer && c.id === 'eagle' && c.abilityActiveTimer > 0) ? 1.25 : 1.0;
+        ctx.translate(c.x, c.y);
+        ctx.scale(scale, scale);
+
+        // هالة تمييز للاعب أو الشريك أو العائلة
+        if (isPlayer) {
+            ctx.beginPath();
+            ctx.arc(0, 0, c.radius + 8, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        } else if (c.role === 'mate') {
+            ctx.beginPath();
+            ctx.arc(0, 0, c.radius + 7, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(244, 114, 182, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        } else if (c.role === 'family') {
+            ctx.beginPath();
+            ctx.arc(0, 0, c.radius + 5, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // جسم الكائن
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+        ctx.fillStyle = c.color || '#64748b';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+        ctx.stroke();
+
+        // أيقونة الحيوان في المنتصف
+        ctx.font = `${Math.round(c.radius * 1.35)}px Cairo`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.icon, 0, 2);
+
+        // شريط الصحة للكائنات غير اللاعب إذا تضررت
+        if (!isPlayer && c.role !== 'family' && c.hp < c.maxHp) {
+            const bw = c.radius * 2;
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.fillRect(-bw / 2, -c.radius - 14, bw, 5);
+            ctx.fillStyle = c.role === 'predator' ? '#ef4444' : '#22c55e';
+            ctx.fillRect(-bw / 2, -c.radius - 14, bw * Math.max(0, c.hp / c.maxHp), 5);
+        }
+
+        // اسم الشريك أو العائلة
+        if (c.role === 'mate' || c.role === 'family') {
+            ctx.font = 'bold 11px Cairo';
+            ctx.fillStyle = c.role === 'mate' ? '#f9a8d4' : '#bae6fd';
+            ctx.fillText(c.name, 0, -c.radius - 10);
+        }
+
+        ctx.restore();
+    }
+
+    function drawAtmosphereOverlay(w, h) {
+        // حساب ظلام الليل (أقصى ظلام عند timeOfDay = 0 أو 1)
+        const nightFactor = Math.max(0, Math.cos(state.timeOfDay * Math.PI * 2));
+        if (nightFactor > 0.05) {
+            ctx.save();
+            ctx.fillStyle = `rgba(6, 12, 28, ${nightFactor * 0.58})`;
+            ctx.fillRect(0, 0, w, h);
+
+            // هالة رؤية دافئة حول اللاعب في الليل
+            const grad = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 340);
+            grad.addColorStop(0, 'rgba(255, 230, 150, 0.12)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+            ctx.restore();
+        }
+
+        // تأثير المطر
+        if (state.weather === 'rain') {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            const t = performance.now() * 0.6;
+            for (let i = 0; i < 70; i++) {
+                const rx = ((i * 97 + t * 0.3) % w);
+                const ry = ((i * 53 + t) % h);
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx - 6, ry + 16);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    function renderMinimap() {
+        const mw = miniCanvas.width;
+        const mh = miniCanvas.height;
+        const scale = mw / WORLD_SIZE;
+        const p = state.player;
+
+        miniCtx.clearRect(0, 0, mw, mh);
+
+        // خلفيات البيئات الأربع على الخريطة المصغرة
+        miniCtx.fillStyle = '#1e3f20'; miniCtx.fillRect(0, 0, mw / 2, mh / 2);
+        miniCtx.fillStyle = '#57534e'; miniCtx.fillRect(mw / 2, 0, mw / 2, mh / 2);
+        miniCtx.fillStyle = '#a16207'; miniCtx.fillRect(0, mh / 2, mw / 2, mh / 2);
+        miniCtx.fillStyle = '#0284c7'; miniCtx.fillRect(mw / 2, mh / 2, mw / 2, mh / 2);
+
+        // منطقة النفوذ
+        if (state.territory) {
+            miniCtx.beginPath();
+            miniCtx.arc(state.territory.x * scale, state.territory.y * scale, state.territory.radius * scale, 0, Math.PI * 2);
+            miniCtx.fillStyle = 'rgba(74, 222, 128, 0.35)';
+            miniCtx.fill();
+        }
+
+        // مصادر المياه
+        state.resources.forEach(r => {
+            if (r.type === 'water') {
+                miniCtx.fillStyle = '#38bdf8';
+                miniCtx.beginPath();
+                miniCtx.arc(r.x * scale, r.y * scale, 3, 0, Math.PI * 2);
+                miniCtx.fill();
+            }
+        });
+
+        // الكائنات ضمن نطاق حواس اللاعب (أو جميعها عند تفعيل السونار/حاسة الشم)
+        const senseRadius = p.senseRange * (1 + p.skills.senses * 0.25) * (p.abilityActiveTimer > 0 ? 2.5 : 1.4);
+        state.entities.forEach(e => {
+            if (dist(p, e) <= senseRadius || e.role === 'mate') {
+                miniCtx.fillStyle = e.role === 'mate' ? '#f472b6' : (e.role === 'predator' ? '#ef4444' : '#fde047');
+                miniCtx.beginPath();
+                miniCtx.arc(e.x * scale, e.y * scale, e.role === 'mate' ? 3 : 2, 0, Math.PI * 2);
+                miniCtx.fill();
+            }
+        });
+
+        // أفراد العائلة
+        p.family.forEach(m => {
+            miniCtx.fillStyle = '#7dd3fc';
+            miniCtx.beginPath();
+            miniCtx.arc(m.x * scale, m.y * scale, 2.5, 0, Math.PI * 2);
+            miniCtx.fill();
+        });
+
+        // موقع اللاعب
+        miniCtx.fillStyle = '#ffffff';
+        miniCtx.beginPath();
+        miniCtx.arc(p.x * scale, p.y * scale, 3.5, 0, Math.PI * 2);
+        miniCtx.fill();
+    }
+
+    /**
+     * ============================================================================
+     * تحديث واجهة المستخدم (HUD) وشجرة المهارات
+     * ============================================================================
+     */
+    function updateHUD(inTerritory) {
+        const p = state.player;
+        document.getElementById('hud-level').textContent = `مستوى ${p.level}`;
+        document.getElementById('hud-biome-name').textContent = BIOME_NAMES_AR[getBiomeAt(p.x, p.y)];
+
+        document.getElementById('val-health').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+        document.getElementById('bar-health').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+
+        document.getElementById('val-hunger').textContent = `${Math.ceil(p.hunger)}%`;
+        document.getElementById('bar-hunger').style.width = `${p.hunger}%`;
+
+        document.getElementById('val-thirst').textContent = `${Math.ceil(p.thirst)}%`;
+        document.getElementById('bar-thirst').style.width = `${p.thirst}%`;
+
+        document.getElementById('val-stamina').textContent = `${Math.ceil(p.stamina)}%`;
+        document.getElementById('bar-stamina').style.width = `${p.stamina}%`;
+
+        document.getElementById('bar-xp').style.width = `${Math.min(100, (p.xp / p.nextXp) * 100)}%`;
+
+        document.getElementById('hud-family-count').textContent = `🐾 العائلة: ${p.family.length} / 4`;
+        document.getElementById('hud-territory-status').textContent = state.territory
+            ? (inTerritory ? '🚩 داخل منطقتك (+صحة)' : '🚩 المنطقة محددة')
+            : '🚩 المنطقة: غير محددة';
+
+        // شارة نقاط المهارات
+        const badge = document.getElementById('skill-points-badge');
+        if (p.skillPoints > 0) {
+            badge.textContent = p.skillPoints;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+
+        // مؤشر تبريد القدرة الخاصة
+        const cdOverlay = document.getElementById('ability-cooldown-overlay');
+        if (p.abilityCooldown > 0) {
+            cdOverlay.classList.remove('hidden');
+            cdOverlay.textContent = `${Math.ceil(p.abilityCooldown)}s`;
+        } else {
+            cdOverlay.classList.add('hidden');
+        }
+
+        // الوقت والطقس
+        const hour = Math.floor(state.timeOfDay * 24);
+        const isNight = hour < 6 || hour >= 19;
+        document.getElementById('hud-time').textContent = `${isNight ? '🌙 ليل' : '☀️ نهار'} (${String(hour).padStart(2, '0')}:00)`;
+        const weatherLabels = { clear: '🌤️ صحو', rain: '🌧️ ممطر', wind: '🍃 عاصف' };
+        document.getElementById('hud-weather').textContent = weatherLabels[state.weather];
+    }
+
+    function openSkillsModal() {
+        const p = state.player;
+        if (!p) return;
+        document.getElementById('modal-skill-points').textContent = p.skillPoints;
+        const list = document.getElementById('skills-list');
+        list.innerHTML = '';
+
+        SKILLS_CONFIG.forEach(sk => {
+            const currentLvl = p.skills[sk.id];
+            const isMax = currentLvl >= sk.maxLevel;
+            const canBuy = p.skillPoints > 0 && !isMax;
+
+            const item = document.createElement('div');
+            item.className = 'bg-black/35 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3';
+            item.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-base text-white">${sk.icon} ${sk.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 font-bold">مستوى ${currentLvl}/${sk.maxLevel}</span>
+                    </div>
+                    <p class="text-xs text-stone-300 mt-1.5">${sk.desc}</p>
+                </div>
+                <button ${canBuy ? '' : 'disabled'} data-skill="${sk.id}" class="upgrade-skill-btn nature-btn py-2 px-3 rounded-xl text-xs font-bold text-white w-full">
+                    ${isMax ? 'الحد الأقصى مكتمل' : 'تطوير المهارة (1 نقطة)'}
+                </button>
+            `;
+            list.appendChild(item);
+        });
+
+        document.querySelectorAll('.upgrade-skill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.dataset.skill;
+                if (p.skillPoints > 0 && p.skills[id] < 5) {
+                    p.skillPoints--;
+                    p.skills[id]++;
+                    sound.playLevelUp();
+                    openSkillsModal();
+                }
+            });
+        });
+
+        document.getElementById('skills-modal').classList.remove('hidden');
+    }
+
+    function endGame(reason) {
+        gameRunning = false;
+        const p = state.player;
+        document.getElementById('gameover-reason').textContent = reason;
+        document.getElementById('go-level').textContent = p.level;
+        document.getElementById('go-family').textContent = p.family.length;
+        document.getElementById('go-days').textContent = state.dayCount;
+        document.getElementById('gameover-modal').classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * أدوات مساعدة وجزيئات بصرية
+     * ============================================================================
+     */
+    function dist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function isVisible(x, y, margin, w, h) {
+        const halfW = (w / 2) / state.camera.zoom + margin;
+        const halfH = (h / 2) / state.camera.zoom + margin;
+        return Math.abs(x - state.camera.x) <= halfW && Math.abs(y - state.camera.y) <= halfH;
+    }
+
+    function spawnRingParticle(x, y, color, maxRadius) {
+        state.particles.push({
+            type: 'ring',
+            x, y,
+            radius: 15,
+            maxRadius,
+            color,
+            life: 0.7,
+            maxLife: 0.7
+        });
+    }
+
+    function spawnBurstParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 110;
+            state.particles.push({
+                type: 'dot',
+                x, y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                size: 3 + Math.random() * 3,
+                color,
+                life: 0.45,
+                maxLife: 0.45
+            });
+        }
+    }
+
+    function spawnHeartParticles(x, y) {
+        for (let i = 0; i < 5; i++) {
+            state.particles.push({
+                type: 'heart',
+                x: x + (Math.random() - 0.5) * 40,
+                y: y - 10,
+                vx: (Math.random() - 0.5) * 20,
+                vy: -45 - Math.random() * 25,
+                life: 1.2,
+                maxLife: 1.2
+            });
+        }
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+        const el = document.getElementById('toast-message');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            el.style.opacity = '0';
+        }, 3200);
+    }
+
+    /**
+     * ============================================================================
+     * الحلقة الزمنية الرئيسية وضبط حجم الشاشة وأحداث الإدخال
+     * ============================================================================
+     */
+    function gameLoop(timestamp) {
+        if (!gameRunning) return;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // أحداث لوحة المفاتيح
+    window.addEventListener('keydown', e => {
+        state.keys[e.code] = true;
+        if (!gameRunning) return;
+        if (e.code === 'Space') { e.preventDefault(); triggerSpecialAbility(); }
+        if (e.code === 'KeyE') { triggerInteract(); }
+        if (e.code === 'KeyF') { callFamily(); }
+        if (e.code === 'KeyT') { claimTerritory(); }
+    });
+
+    window.addEventListener('keyup', e => {
+        state.keys[e.code] = false;
+    });
+
+    // النقر على الشاشة للهجوم أو التحرك
+    canvas.addEventListener('mousedown', e => {
+        if (!gameRunning) return;
+        sound.init();
+        performAttack();
+    });
+
+    // عصا التحكم الافتراضية للمس والماوس
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+
+    function handleJoyMove(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxDist = rect.width / 2 - 18;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxDist) {
+            dx = (dx / d) * maxDist;
+            dy = (dy / d) * maxDist;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        state.joystick.active = true;
+        state.joystick.dx = dx / maxDist;
+        state.joystick.dy = dy / maxDist;
+    }
+
+    function resetJoy() {
+        state.joystick.active = false;
+        state.joystick.dx = 0;
+        state.joystick.dy = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joyZone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        sound.init();
+        handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchend', resetJoy);
+
+    // ربط أزرار الواجهة
+    document.getElementById('start-game-btn').addEventListener('click', startGame);
+    document.getElementById('btn-special').addEventListener('click', triggerSpecialAbility);
+    document.getElementById('btn-interact').addEventListener('click', triggerInteract);
+    document.getElementById('context-action-btn').addEventListener('click', triggerInteract);
+    document.getElementById('btn-call-family').addEventListener('click', callFamily);
+    document.getElementById('btn-territory').addEventListener('click', claimTerritory);
+    document.getElementById('btn-skills').addEventListener('click', openSkillsModal);
+    document.getElementById('close-skills-btn').addEventListener('click', () => {
+        document.getElementById('skills-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-sound').addEventListener('click', e => {
+        const on = sound.toggle();
+        e.target.textContent = on ? '🔊' : '🔇';
+    });
+    document.getElementById('btn-menu-return').addEventListener('click', () => {
+        gameRunning = false;
+        document.getElementById('game-hud').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+    });
+    document.getElementById('restart-btn').addEventListener('click', () => {
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('game-hud').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+    });
+
+    // التشغيل الأولي عند تحميل الصفحة
+    window.onload = function() {
+        resizeCanvas();
+        initMenu();
+    };
+    </script>
+</body>
+</html>
